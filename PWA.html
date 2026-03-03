@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تجربة PWA بسيطة</title>
+    
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIlBXQSBURVNUQVBQIiwKICAic2hvcnRfbmFtZSI6ICJQV0EiLAogICJzdGFydV91cmwiOiAiLiIsCiAgImRpc3BsYXkiOiAic3RhbmRhbG9uZSIsCiAgImJhY2tncm91bmRfY29sb3IiOiAiI2ZmZmZmZiIsCiAgInRoZW1lX2NvbG9yIjogIiMyMTk2ZjMiLAogICJpY29ucyI6IFsKICAgIHsKICAgICAgInNyYyI6ICJodHRwczovL3ZpYS5wbGFjZWhvbGRlci5jb20vMTkyIiwKICAgICAgInNpemVzIjogIjE5MngxOTIiLAogICAgICAidHlwZSI6ICJpbWFnZS9wbmciCiAgICB9CiAgXQp9">
+
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 50px; background-color: #f0f2f5; }
+        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .status { color: green; font-weight: bold; margin-top: 20px; }
+        #installBtn { display: none; padding: 10px 20px; background: #2196f3; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>مرحباً بك في عالم الـ PWA 🚀</h1>
+        <p>إذا كنت ترى هذا، فأنت تختبر تطبيق ويب تقدمي.</p>
+        
+        <button id="installBtn">تثبيت التطبيق على جهازي</button>
+        
+        <div id="swStatus" class="status">جاري فحص الـ Service Worker...</div>
+    </div>
+
+    <script>
+        // 1. تسجيل الـ Service Worker
+        if ('serviceWorker' in navigator) {
+            // نقوم بإنشاء ملف SW وهمي عن طريق Blob لأغراض الاختبار في ملف واحد
+            const swCode = `
+                self.addEventListener('install', (event) => {
+                    console.log('SW: تم التثبيت');
+                    self.skipWaiting();
+                });
+                self.addEventListener('fetch', (event) => {
+                    // هنا يتم التحكم في الملفات للعمل بدون إنترنت
+                    event.respondWith(fetch(event.request));
+                });
+            `;
+            const blob = new Blob([swCode], { type: 'application/javascript' });
+            const swUrl = URL.createObjectURL(blob);
+
+            navigator.serviceWorker.register(swUrl).then(() => {
+                document.getElementById('swStatus').innerText = "✅ الـ Service Worker يعمل بنجاح!";
+            }).catch(err => {
+                document.getElementById('swStatus').innerText = "❌ فشل التسجيل (تأكد من استخدام HTTPS أو Localhost)";
+            });
+        }
+
+        // 2. التعامل مع زر التثبيت
+        let deferredPrompt;
+        const installBtn = document.getElementById('installBtn');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.style.display = 'inline-block'; // إظهار الزر عند جاهزية التطبيق للتثبيت
+        });
+
+        installBtn.addEventListener('click', () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choice) => {
+                    if (choice.outcome === 'accepted') {
+                        console.log('وافق المستخدم على التثبيت');
+                    }
+                    deferredPrompt = null;
+                    installBtn.style.display = 'none';
+                });
+            }
+        });
+    </script>
+</body>
+</html>
